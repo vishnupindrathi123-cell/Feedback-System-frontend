@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Feedback System</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 20px; }
+    h1 { color: #2d6a4f; }
+    input, textarea, select, button {
+      width: 100%; padding: 10px; margin: 8px 0; border-radius: 6px;
+      border: 1px solid #ccc; box-sizing: border-box; font-size: 14px;
+    }
+    button { background: #2d6a4f; color: white; border: none; cursor: pointer; }
+    button:hover { background: #1b4332; }
+    #feedbackList { margin-top: 30px; }
+    .card {
+      border: 1px solid #ddd; border-radius: 8px;
+      padding: 14px; margin: 10px 0; background: #f9f9f9;
+    }
+    .stars { color: gold; font-size: 18px; }
+    .msg { color: #555; margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <h1>📝 Submit Feedback</h1>
+
+  <input type="text" id="name" placeholder="Your Name" required>
+  <input type="email" id="email" placeholder="Your Email" required>
+  <textarea id="message" rows="4" placeholder="Your Feedback Message"></textarea>
+  <select id="rating">
+    <option value="">-- Select Rating --</option>
+    <option value="5">⭐⭐⭐⭐⭐ Excellent</option>
+    <option value="4">⭐⭐⭐⭐ Good</option>
+    <option value="3">⭐⭐⭐ Average</option>
+    <option value="2">⭐⭐ Poor</option>
+    <option value="1">⭐ Very Poor</option>
+  </select>
+  <button onclick="submitFeedback()">Submit Feedback</button>
+
+  <h2>All Feedbacks</h2>
+  <button onclick="loadFeedbacks()" style="background:#1565c0">🔄 Load All Feedbacks</button>
+  <div id="feedbackList"></div>
+
+  <script>
+    const API_URL = "http://localhost:8080/api/feedback";
+
+    async function submitFeedback() {
+      const feedback = {
+        name: document.getElementById("name").value,
+        email: document.getElementById("email").value,
+        message: document.getElementById("message").value,
+        rating: parseInt(document.getElementById("rating").value)
+      };
+
+      if (!feedback.name || !feedback.email || !feedback.rating) {
+        alert("Please fill all required fields.");
+        return;
+      }
+
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(feedback)
+      });
+
+      if (res.ok) {
+        alert("✅ Feedback submitted successfully!");
+        document.getElementById("name").value = "";
+        document.getElementById("email").value = "";
+        document.getElementById("message").value = "";
+        document.getElementById("rating").value = "";
+        loadFeedbacks();
+      } else {
+        alert("❌ Error submitting feedback.");
+      }
+    }
+
+    async function loadFeedbacks() {
+      const res = await fetch(API_URL);
+      const feedbacks = await res.json();
+      const list = document.getElementById("feedbackList");
+
+      if (feedbacks.length === 0) {
+        list.innerHTML = "<p>No feedback yet.</p>";
+        return;
+      }
+
+      list.innerHTML = feedbacks.map(f => `
+        <div class="card">
+          <strong>${f.name}</strong> &lt;${f.email}&gt;
+          <div class="stars">${"⭐".repeat(f.rating)}</div>
+          <div class="msg">${f.message}</div>
+          <small>Submitted: ${new Date(f.submittedAt).toLocaleString()}</small><br>
+          <button onclick="deleteFeedback(${f.id})"
+            style="background:#c62828;margin-top:8px;width:auto;padding:6px 14px">
+            🗑 Delete
+          </button>
+        </div>
+      `).join("");
+    }
+
+    async function deleteFeedback(id) {
+      if (!confirm("Delete this feedback?")) return;
+      await fetch(`${API_URL}/${id}`, { method: "DELETE" });
+      loadFeedbacks();
+    }
+  </script>
+</body>
+</html>
